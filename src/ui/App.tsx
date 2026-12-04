@@ -7,6 +7,7 @@ import { COPY } from '../story/copy'
 import { detectLocale } from '../story/locale'
 import { slideImages } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
+import { clawdShown } from './Clawd'
 import { claim, owns } from './owner'
 import { Gate } from './Gate'
 import { Story } from './Story'
@@ -14,10 +15,13 @@ import { Story } from './Story'
 type State =
   | { status: 'loading' }
   | { status: 'making' }
+  | { status: 'made'; login: string }
   | { status: 'ready'; wrapped: Wrapped }
   | { status: 'missing'; login: string }
   | { status: 'failed' }
   | { status: 'ask' }
+
+const FLAG_MS = 1600
 
 const locale = detectLocale()
 const { ui } = COPY[locale]
@@ -56,14 +60,20 @@ const make = async (): Promise<State> => {
   if (!response.ok) return { status: 'failed' }
   const { login: made } = (await response.json()) as { login: string }
   claim(made)
-  location.replace(`/${made}?lang=${locale}`)
-  return { status: 'making' }
+  return { status: 'made', login: made }
 }
 
 const lineOf = (state: State): string => {
   if (state.status === 'missing') return ui.missing(state.login)
   if (state.status === 'failed') return ui.failed
-  return state.status === 'making' ? ui.making : ui.tagline
+  return state.status === 'making' || state.status === 'made' ? ui.making : ui.tagline
+}
+
+const moodOf = (state: State) => {
+  if (state.status === 'making') return 'work'
+  if (state.status === 'made') return 'done'
+  if (state.status === 'missing' || state.status === 'failed') return 'sad'
+  return 'greet'
 }
 
 export function App() {
@@ -74,8 +84,14 @@ export function App() {
     if (state.status === 'loading') load(login).then(setState, () => setState({ status: 'missing', login }))
   }, [])
 
+  useEffect(() => {
+    if (state.status !== 'made') return
+    const open = setTimeout(() => location.replace(`/${state.login}?lang=${locale}`), clawdShown() ? FLAG_MS : 0)
+    return () => clearTimeout(open)
+  }, [state])
+
   if (state.status === 'ready') return <Story wrapped={state.wrapped} locale={locale} own={owns(state.wrapped.user.login)} />
   if (state.status === 'loading') return <main className="stage" />
 
-  return <Gate ui={ui} locale={locale} line={lineOf(state)} busy={state.status === 'making'} />
+  return <Gate ui={ui} locale={locale} line={lineOf(state)} busy={state.status === 'making' || state.status === 'made'} mood={moodOf(state)} />
 }

@@ -1,12 +1,17 @@
 import { PALETTES } from '../render/theme'
 import type { Copy } from '../story/copy'
 import { LOCALES, LOCALE_NAMES, withLocale, type Locale } from '../story/locale'
+import { Clawd, clawdShown } from './Clawd'
 import { Scene } from './Scene'
 import { Star } from './Star'
 
 const SAMPLES = [1, 2, 3]
+const CLAWD_HOME = 0.78
+const showClawd = clawdShown()
 
-export function Gate({ ui, locale, line, busy }: { ui: Copy['ui']; locale: Locale; line: string; busy: boolean }) {
+type Props = { ui: Copy['ui']; locale: Locale; line: string; busy: boolean; mood: 'greet' | 'work' | 'done' | 'sad' }
+
+export function Gate({ ui, locale, line, busy, mood }: Props) {
   return (
     <main className="stage gate">
       <Scene palette={PALETTES.violet} />
@@ -35,6 +40,7 @@ export function Gate({ ui, locale, line, busy }: { ui: Copy['ui']; locale: Local
           </>
         )}
       </section>
+      {showClawd && <Clawd cue={{ id: mood, act: mood }} home={CLAWD_HOME} place="gate" />}
     </main>
   )
 }

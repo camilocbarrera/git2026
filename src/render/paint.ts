@@ -42,6 +42,7 @@ export const paintOps = (ctx: CanvasRenderingContext2D, ops: Op[], palette: Pale
 }
 
 export const paintFooter = (ctx: CanvasRenderingContext2D, palette: Palette, handle: string, year: number) => {
+  const signature = `@${handle} · ${year}`
   ctx.save()
   ctx.textBaseline = 'middle'
   ctx.font = `800 30px ${FONT.display}`
@@ -49,12 +50,15 @@ export const paintFooter = (ctx: CanvasRenderingContext2D, palette: Palette, han
   ctx.fillStyle = palette.accent
   ctx.textAlign = 'left'
   ctx.fillText('git2026.com', CARD.side, CARD.footer)
+  const left = CARD.side + ctx.measureText('git2026.com').width
   ctx.font = `500 28px ${FONT.mono}`
   ctx.letterSpacing = '0px'
   ctx.fillStyle = alpha(palette.accent, 0.7)
   ctx.textAlign = 'right'
-  ctx.fillText(`@${handle} · ${year}`, CARD.width - CARD.side, CARD.footer)
+  ctx.fillText(signature, CARD.width - CARD.side, CARD.footer)
+  const right = CARD.width - CARD.side - ctx.measureText(signature).width
   ctx.restore()
+  return { left, right }
 }
 
 export const paintStillBackdrop = (ctx: CanvasRenderingContext2D, palette: Palette) => {

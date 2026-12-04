@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { portraitFor, reactionFor } from '../mascot/reactions'
 import { layoutSlide } from '../render/layout'
 import { PALETTES } from '../render/theme'
 import { shareCard } from '../share/card'
@@ -6,6 +7,7 @@ import { COPY } from '../story/copy'
 import { LOCALES, LOCALE_NAMES, withLocale, type Locale } from '../story/locale'
 import { buildSlides, slideText } from '../story/slides'
 import type { Wrapped } from '../wrapped/types'
+import { Clawd, ClawdToggle, useClawd, type ClawdCue } from './Clawd'
 import { Links } from './Links'
 import { Scene } from './Scene'
 import { Sheet } from './Sheet'
@@ -16,6 +18,7 @@ type Sharing = 'idle' | 'busy' | 'saved'
 
 const DOWNLOAD = 'M8 2.5v7.5m0 0L5 7m3 3 3-3M3 13h10'
 const SAVED = 'm3.5 8.5 3 3 6-7'
+const CLAWD_HOME = 0.86
 
 export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Locale; own: boolean }) {
   const { ui } = COPY[locale]
@@ -23,12 +26,17 @@ export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Loca
   const slides = useMemo(() => buildSlides(wrapped, locale), [wrapped, locale])
   const [index, setIndex] = useState(0)
   const [sharing, setSharing] = useState<Sharing>('idle')
+  const [shareCue, setShareCue] = useState<ClawdCue | null>(null)
+  const clawd = useClawd()
   const slide = slides[index] ?? slides[0]
   const ops = useMemo(() => (slide ? layoutSlide(slide) : []), [slide])
   const palette = PALETTES[slide?.palette ?? 'violet']
 
   const move = useCallback(
-    (step: number) => setIndex((current) => Math.min(slides.length - 1, Math.max(0, current + step))),
+    (step: number) => {
+      setShareCue(null)
+      setIndex((current) => Math.min(slides.length - 1, Math.max(0, current + step)))
+    },
     [slides.length],
   )
 
@@ -43,16 +51,21 @@ export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Loca
 
   if (!slide) return null
 
+  const cue: ClawdCue = shareCue ?? { id: `slide:${slide.id}`, act: reactionFor(slide.id, wrapped, CLAWD_HOME) }
+
   const share = async () => {
     setSharing('busy')
+    setShareCue({ id: `share:${Date.now()}`, act: 'work' })
     const outcome = await shareCard({
       ops,
       palette,
       handle: wrapped.user.login,
       year: wrapped.year,
       name: slide.id,
+      clawd: clawd.on ? portraitFor(slide.id, wrapped) : undefined,
     }).catch(() => 'idle' as const)
     setSharing(outcome === 'saved' ? 'saved' : 'idle')
+    setShareCue({ id: `shared:${Date.now()}`, act: outcome === 'idle' ? [] : 'done' })
     if (outcome === 'saved') setTimeout(() => setSharing('idle'), 1800)
   }
 
@@ -70,6 +83,7 @@ export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Loca
       </ol>
       <button type="button" className="zone zone-back" aria-label={ui.previous} onClick={() => move(-1)} />
       <button type="button" className="zone zone-next" aria-label={ui.next} onClick={() => move(1)} />
+      {clawd.on && <Clawd cue={cue} home={CLAWD_HOME} place="story" />}
       <footer className="actions">
         {own ? (
           <button type="button" className="share" disabled={sharing === 'busy'} onClick={share}>
@@ -92,6 +106,7 @@ export function Story({ wrapped, locale, own }: { wrapped: Wrapped; locale: Loca
       <header className="bar">
         <Star label={ui.star} compact />
         <div>
+          <ClawdToggle label={ui.mascot} on={clawd.on} onToggle={clawd.toggle} />
           <Sound label={ui.sound} />
           <select className="language" aria-label={ui.language} value={locale} onChange={(event) => location.assign(withLocale(event.target.value as Locale))}>
             {LOCALES.map((option) => (

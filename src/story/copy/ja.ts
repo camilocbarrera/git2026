@@ -14,6 +14,7 @@ export const ja: Copy = {
     consent: '公開されているアクティビティだけを読み取ります。',
     star: 'GitHub でスターを付ける',
     sound: '音楽',
+    mascot: 'Clawd を表示',
     getYours: '自分のを作る',
     download: 'この画像をダウンロード',
     copyLink: 'リンクをコピー',

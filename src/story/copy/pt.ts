@@ -14,6 +14,7 @@ export const pt: Copy = {
     consent: 'Lemos apenas a sua atividade pública.',
     star: 'Deixe uma estrela no GitHub',
     sound: 'Música',
+    mascot: 'Mostrar o Clawd',
     getYours: 'Crie o seu',
     download: 'Baixar esta imagem',
     copyLink: 'Copiar link',

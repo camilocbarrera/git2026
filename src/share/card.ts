@@ -1,13 +1,15 @@
 import { createRendererFromJSON } from 'shaders/core'
-import type { Op } from '../render/layout'
+import { fitPortrait, paintPortrait, type Portrait } from '../mascot/portrait'
+import { bottomOf, type Op } from '../render/layout'
 import { paintFooter, paintOps, paintStillBackdrop } from '../render/paint'
 import { CARD, type Palette } from '../render/theme'
 import { Echo } from '../scene/echo'
 import { scenePreset } from '../scene/preset'
 
 const MOMENT = 6
+const CLAWD = { cell: 5, floor: CARD.footer + 16, side: 28, clearance: 18 }
 
-export type CardInput = { ops: Op[]; palette: Palette; handle: string; year: number; name: string }
+export type CardInput = { ops: Op[]; palette: Palette; handle: string; year: number; name: string; clawd?: Portrait }
 
 const surface = () => {
   const canvas = document.createElement('canvas')
@@ -36,7 +38,7 @@ const shaderFrame = async (palette: Palette): Promise<ImageBitmap | null> => {
   }
 }
 
-export const renderCard = async ({ ops, palette, handle, year }: CardInput): Promise<Blob> => {
+export const renderCard = async ({ ops, palette, handle, year, clawd }: CardInput): Promise<Blob> => {
   const canvas = surface()
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
   const frame = await shaderFrame(palette)
@@ -44,7 +46,10 @@ export const renderCard = async ({ ops, palette, handle, year }: CardInput): Pro
   else paintStillBackdrop(ctx, palette)
   frame?.close()
   paintOps(ctx, ops, palette)
-  paintFooter(ctx, palette, handle, year)
+  const footer = paintFooter(ctx, palette, handle, year)
+  const room = { left: footer.left + CLAWD.side, right: footer.right - CLAWD.side, top: bottomOf(ops) + CLAWD.clearance, floor: CLAWD.floor }
+  const fitted = clawd && fitPortrait(clawd, room, CLAWD.cell)
+  if (fitted) paintPortrait(ctx, fitted.portrait, fitted.left, CLAWD.floor, CLAWD.cell)
   return toBlob(canvas)
 }
 

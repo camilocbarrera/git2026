@@ -14,6 +14,7 @@ export const zh: Copy = {
     consent: '我们只读取你的公开活动。',
     star: '在 GitHub 上点个 Star',
     sound: '音乐',
+    mascot: '显示 Clawd',
     getYours: '生成你的',
     download: '下载这张图片',
     copyLink: '复制链接',

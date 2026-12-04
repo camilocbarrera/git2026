@@ -16,6 +16,7 @@ export type Copy = {
     consent: string
     star: string
     sound: string
+    mascot: string
     getYours: string
     download: string
     copyLink: string

@@ -141,6 +141,15 @@ The story has an optional soundtrack, off by default. Each visit plays one of th
 
 The files in `public/audio` are trimmed and lowered in volume. Add `?track=bubbles` to a link to pick one.
 
+## Clawd
+
+Clawd, the crab from Claude, keeps you company in pixel art. While your story is being made, he works: he stretches and squashes with sparks over his head, and raises a checkered flag when it is ready. In the story he reacts to each slide with your own numbers: he dozes on a midnight first commit, sprints on a long streak, and celebrates the last slide. Between slides he walks, blinks, follows the pointer with his eyes and falls asleep if you leave. Tap him and he answers.
+
+- It plays one act at a time from a script (`src/mascot/acts.ts`), so frames run only while he moves.
+- In a shared image he signs the footer, between the link and your handle, in the pose of that slide. He shows only where the slide leaves room, and not at all when he is hidden.
+- With reduced motion he stays still and only changes face.
+- The button with his face in the top bar hides him, and the choice is remembered.
+
 ## Contributing
 
 Issues and pull requests are welcome. Good first areas: translations, new slides, and making the story lighter to load.

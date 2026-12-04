@@ -237,6 +237,10 @@ function visual(content: VisualOp['visual'], width: number, height: number): Pie
 
 const piece = <K extends Block['kind']>(block: Extract<Block, { kind: K }>): Piece => PIECES[block.kind as K](block)
 
+const bottomOfOp = (op: Op) => (op.kind === 'text' ? op.y + op.size / 2 : op.kind === 'visual' ? op.y + op.height : op.y + 1)
+
+export const bottomOf = (ops: Op[]) => Math.max(CARD.top, ...ops.map(bottomOfOp))
+
 export const layoutSlide = (slide: Slide): Op[] => {
   const pieces = slide.blocks.map((block) => piece(block))
   const total = pieces.reduce((sum, item, index) => sum + item.height + (index < pieces.length - 1 ? item.gap : 0), 0)
