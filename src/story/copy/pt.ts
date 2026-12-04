@@ -11,6 +11,8 @@ export const pt: Copy = {
     story: (index, total) => `História ${index} de ${total}`,
     tagline: 'Seu ano no GitHub.',
     signIn: 'Entrar com o GitHub',
+    signInPrivate: 'Incluir meus repos privados',
+    consentPrivate: 'Pede ao GitHub a permissão repo. Os repos privados só entram nas contagens: nomes e commits nunca são mostrados nem salvos.',
     consent: 'Lemos apenas a sua atividade pública.',
     star: 'Deixe uma estrela no GitHub',
     sound: 'Música',
@@ -36,6 +38,7 @@ export const pt: Copy = {
     usual: 'Vamos começar do começo',
     title: (day, time) => `${day}, ${time}`,
     caption: (year) => `Seu primeiro commit de ${year}.`,
+    hidden: 'Foi em um repo privado.',
   },
   year: {
     eyebrow: 'Seu ano, dia a dia',
@@ -65,23 +68,36 @@ export const pt: Copy = {
     many: (total) => `Você falou ${total} linguagens`,
     dominantLine: (share, name, others) => `${share} dos seus commits foram para ${name}. As outras ${others} linguagens dividiram o resto.`,
     manyLine: (total) => `${total} linguagens apareceram nos seus repos este ano. Estas ficaram com quase tudo.`,
+    onlyLine: (name) => `Todos os seus commits deste ano foram em ${name}.`,
   },
   repos: {
     eyebrow: 'Para onde foram seus commits',
     title: (name) => `${name} ficou em primeiro`,
-    caption: (commits, repo, repos) => `${commits} commits em ${repo}, de ${repos} repos públicos em que você trabalhou.`,
+    hidden: 'um repo privado',
+    hiddenRow: (language) => (language ? `Privado · ${language}` : 'Privado'),
+    caption: (commits, repo, repos, everything) =>
+      `${commits} commits em ${repo}, de ${repos} repos ${everything ? '' : 'públicos '}em que você trabalhou.`,
+    lines: (commits, added, removed) => `${commits} commits no total: +${added} e −${removed} linhas de código.`,
+    single: (commits, repo) => `${commits} commits, todos em ${repo}.`,
   },
   trail: {
     eyebrow: 'Além dos commits',
     rows: { issues: 'Issues abertas', pulls: 'Pull requests', reviews: 'Revisões' },
     title: (amount, kind) => `${amount} ${{ issues: 'issues abertas', pulls: 'pull requests', reviews: 'revisões' }[kind]}`,
-    caption: 'Tudo o que você abriu, propôs e revisou em repos públicos este ano.',
+    caption: (everything) =>
+      everything
+        ? 'Tudo o que você abriu, propôs e revisou este ano, repos privados incluídos.'
+        : 'Tudo o que você abriu, propôs e revisou em repos públicos este ano.',
   },
   orgs: {
     eyebrow: 'Com quem você construiu',
     single: (name) => `Tudo em ${name}`,
+    with: (name) => `Você construiu com ${name}`,
     many: (total) => `Você esteve em ${total} organizações`,
-    caption: (name) => `${name} ficou com a maior parte dos seus commits, pull requests, issues e revisões públicas.`,
+    caption: (name, everything) =>
+      everything
+        ? 'Só aparecem as organizações em que sua participação é pública.'
+        : `${name} ficou com a maior parte dos seus commits, pull requests, issues e revisões públicas.`,
   },
   external: {
     eyebrow: 'Fora dos seus repos',
@@ -100,7 +116,7 @@ export const pt: Copy = {
   },
   achievements: {
     eyebrow: 'Sua estante de troféus',
-    title: (total) => (total === 1 ? '1 conquista' : `${total} conquistas`),
+    title: (total) => (total === 1 ? '1 conquista no seu perfil' : `${total} conquistas no seu perfil`),
     shelf: (names) => `${names}.`,
     highest: (name, tier) => `${name} é a mais alta, em x${tier}.`,
   },

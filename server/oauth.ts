@@ -1,5 +1,8 @@
 export const STATE_COOKIE = 'git2026_state'
 export const TOKEN_COOKIE = 'git2026_token'
+/** Holds `private` only when the person chose private repos and GitHub granted the `repo` scope. */
+export const MODE_COOKIE = 'git2026_mode'
+export const PRIVATE_SCOPE = 'repo'
 export const STATE_SECONDS = 600
 export const TOKEN_SECONDS = 600
 
@@ -14,13 +17,23 @@ const setting = (name: string): string => {
 
 const callbackOf = (request: Request) => new URL('/api/auth/callback', request.url).toString()
 
-export const authorizeUrl = (request: Request, state: string): string => {
+/** Without `everything` the app asks for no scope at all, so the token reads public data only. */
+export const authorizeUrl = (request: Request, state: string, everything = false): string => {
   const url = new URL(AUTHORIZE)
-  url.search = new URLSearchParams({ client_id: setting('GITHUB_CLIENT_ID'), redirect_uri: callbackOf(request), state }).toString()
+  url.search = new URLSearchParams({
+    client_id: setting('GITHUB_CLIENT_ID'),
+    redirect_uri: callbackOf(request),
+    state,
+    ...(everything ? { scope: PRIVATE_SCOPE } : {}),
+  }).toString()
   return url.toString()
 }
 
-export const exchangeCode = async (request: Request, code: string): Promise<string | null> => {
+/** True when GitHub's comma-separated scope list grants `repo`. */
+export const grantsPrivate = (scope: string | undefined): boolean =>
+  (scope ?? '').split(',').some((granted) => granted.trim() === PRIVATE_SCOPE)
+
+export const exchangeCode = async (request: Request, code: string): Promise<{ token: string; scope: string } | null> => {
   const response = await fetch(EXCHANGE, {
     method: 'POST',
     headers: { accept: 'application/json', 'content-type': 'application/json' },
@@ -31,6 +44,6 @@ export const exchangeCode = async (request: Request, code: string): Promise<stri
       redirect_uri: callbackOf(request),
     }),
   })
-  const payload = (await response.json()) as { access_token?: string }
-  return payload.access_token ?? null
+  const payload = (await response.json()) as { access_token?: string; scope?: string }
+  return payload.access_token ? { token: payload.access_token, scope: payload.scope ?? '' } : null
 }

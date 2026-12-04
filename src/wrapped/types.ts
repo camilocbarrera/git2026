@@ -9,14 +9,15 @@ export type Commit = {
   at: number
   additions: number
   deletions: number
+  merge: boolean
 }
 
 export type OffsetSample = { at: number; offset: number }
 
 export type RepoActivity = {
   name: string
-  commits: number
-  createdAt: string
+  private: boolean
+  owner: { login: string; avatarUrl: string; organization: boolean }
   languages: { name: string; size: number }[]
 }
 
@@ -46,11 +47,21 @@ export type Profile = {
   days: number[]
   orgs: OrgActivity[]
   repos: RepoActivity[]
+  /** GitHub returned as many contributed repositories as it ever will, so some may be missing. */
+  reposCapped?: boolean
 }
+
+export type Trail = { pullRequests: number; reviews: number; issues: number }
+
+/** How much of the year the reader actually saw. `skipped` repos failed to load, `truncated` means a cap was hit. */
+export type Coverage = { repos: number; skipped: number; truncated: boolean }
 
 export type Wrapped = {
   year: number
   generatedAt: string
+  /** True when the owner chose to include private repositories. Private names, messages and SHAs are never stored. */
+  private?: boolean
+  coverage?: Coverage
   user: { login: string; name: string; avatarUrl: string }
   totals: {
     contributions: number
@@ -61,8 +72,11 @@ export type Wrapped = {
     pullRequests: number
     reviews: number
     issues: number
+    additions?: number
+    deletions?: number
   }
-  firstCommit: { repo: string; sha: string; message: string; at: number; offset: number } | null
+  /** `repo`, `sha` and `message` are null when the commit lives in a private repository. */
+  firstCommit: { repo: string | null; sha: string | null; message: string | null; at: number; offset: number } | null
   calendar: {
     days: number[]
     activeDays: number
@@ -77,12 +91,13 @@ export type Wrapped = {
     weekendShare: number
   }
   languages: { top: { name: string; share: number }[]; count: number }
-  topRepos: { name: string; commits: number }[]
+  /** `name` is null for a private repository, which is told apart only by its main `language`. */
+  topRepos: { name: string | null; commits: number; language?: string | null }[]
   orgs: OrgActivity[]
   stars: Stars
   external: External
   achievements: Achievement[]
   offsets: number[]
-  topRepo: { name: string; commits: number; share: number } | null
+  topRepo: { name: string | null; commits: number; share: number } | null
   archetype: { id: ArchetypeId; scores: Record<ArchetypeId, number> }
 }

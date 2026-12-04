@@ -1,3 +1,4 @@
+import { spaceAfter, spaceBefore } from './spacing'
 import type { Copy } from './types'
 
 export const zh: Copy = {
@@ -11,6 +12,8 @@ export const zh: Copy = {
     story: (index, total) => `第 ${index} / ${total} 页`,
     tagline: '你在 GitHub 的一年。',
     signIn: '使用 GitHub 登录',
+    signInPrivate: '包括我的私有仓库',
+    consentPrivate: '会向 GitHub 申请 repo 权限。私有仓库只计入统计：名称和提交永远不会显示或保存。',
     consent: '我们只读取你的公开活动。',
     star: '在 GitHub 上点个 Star',
     sound: '音乐',
@@ -36,6 +39,7 @@ export const zh: Copy = {
     usual: '先从头说起',
     title: (day, time) => `${day} ${time}`,
     caption: (year) => `你 ${year} 年的第一次提交。`,
+    hidden: '它在一个私有仓库里。',
   },
   year: {
     eyebrow: '你的一年，逐日回看',
@@ -65,23 +69,31 @@ export const zh: Copy = {
     many: (total) => `你用了 ${total} 种语言`,
     dominantLine: (share, name, others) => `${share} 的提交写的是 ${name}。其余 ${others} 种语言分了剩下的。`,
     manyLine: (total) => `今年你的仓库里出现了 ${total} 种语言。这几种占了大头。`,
+    onlyLine: (name) => `你今年的每一次提交都是 ${name}。`,
   },
   repos: {
     eyebrow: '你的提交去了哪里',
-    title: (name) => `${name} 排第一`,
-    caption: (commits, repo, repos) => `${repo} 有 ${commits} 次提交，你今年一共推送了 ${repos} 个公开仓库。`,
+    title: (name) => `${spaceAfter(name)}排第一`,
+    hidden: '一个私有仓库',
+    hiddenRow: (language) => (language ? `私有 · ${language}` : '私有'),
+    caption: (commits, repo, repos, everything) =>
+      `${spaceAfter(repo)}有 ${commits} 次提交，你今年一共推送了 ${repos} 个${everything ? '' : '公开'}仓库。`,
+    lines: (commits, added, removed) => `一共 ${commits} 次提交，代码 +${added} 行，−${removed} 行。`,
+    single: (commits, repo) => `${commits} 次提交，全部在${spaceBefore(repo)}。`,
   },
   trail: {
     eyebrow: '提交之外',
     rows: { issues: '创建的 Issue', pulls: 'Pull Request', reviews: '代码审查' },
     title: (amount, kind) => ({ issues: `${amount} 个 Issue`, pulls: `${amount} 个 Pull Request`, reviews: `${amount} 次代码审查` })[kind],
-    caption: '今年你在公开仓库里提出、提交和审查的一切。',
+    caption: (everything) => (everything ? '今年你提出、提交和审查的一切，包括私有仓库。' : '今年你在公开仓库里提出、提交和审查的一切。'),
   },
   orgs: {
     eyebrow: '你和谁一起构建',
     single: (name) => `全部投入 ${name}`,
+    with: (name) => `你和 ${name} 一起构建`,
     many: (total) => `你出现在 ${total} 个组织`,
-    caption: (name) => `${name} 拿走了你大部分的公开提交、Pull Request、Issue 和审查。`,
+    caption: (name, everything) =>
+      everything ? '只显示你公开了成员身份的组织。' : `${name} 拿走了你大部分的公开提交、Pull Request、Issue 和审查。`,
   },
   external: {
     eyebrow: '走出自己的仓库',
@@ -99,7 +111,7 @@ export const zh: Copy = {
   },
   achievements: {
     eyebrow: '你的奖杯架',
-    title: (total) => `获得 ${total} 枚徽章`,
+    title: (total) => `主页上的 ${total} 枚徽章`,
     shelf: (names) => `${names}。`,
     highest: (name, tier) => `其中 ${name} 最高，达到 x${tier}。`,
   },
@@ -114,7 +126,7 @@ export const zh: Copy = {
       gardener: '园丁',
     },
     starter: (repos, share) => `今年你推送了 ${repos} 个仓库，没有哪一个占到你的 ${share} 以上。`,
-    finisher: (share, repo) => `${share} 的提交都给了 ${repo}。你选定一件事，就把它做完。`,
+    finisher: (share, repo) => `${share} 的提交都给了${spaceBefore(repo)}。你选定一件事，就把它做完。`,
     night: (share) => `${share} 的提交发生在晚上 10 点到凌晨 5 点之间。灯关了，终端没关。`,
     weekender: (share) => `${share} 的提交发生在周六或周日。休息留给周一。`,
     reviewer: (reviews) => `你审查了 ${reviews} 个 Pull Request。别人能发布，是因为你在读。`,

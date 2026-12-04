@@ -16,10 +16,14 @@ export const readStory = async (login: string): Promise<Wrapped | null> => {
   return (rows[0]?.data as Wrapped | undefined) ?? null
 }
 
-export const isFresh = async (login: string): Promise<boolean> => {
-  const rows = await database()`select updated_at from stories where login = ${login.toLowerCase()} and year = ${YEAR}`
+/** A story made in the other mode is never fresh, so switching between public and private always rebuilds it. */
+export const isFresh = async (login: string, everything: boolean): Promise<boolean> => {
+  const rows = await database()`
+    select updated_at, coalesce((data->>'private')::boolean, false) as private
+    from stories where login = ${login.toLowerCase()} and year = ${YEAR}
+  `
   const updated = rows[0]?.updated_at as string | Date | undefined
-  return updated !== undefined && Date.now() - new Date(updated).getTime() < FRESH_MS
+  return updated !== undefined && rows[0]?.private === everything && Date.now() - new Date(updated).getTime() < FRESH_MS
 }
 
 export const saveStory = async (wrapped: Wrapped): Promise<void> => {

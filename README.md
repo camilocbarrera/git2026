@@ -18,7 +18,7 @@
 
 Your year on GitHub, told one screen at a time. Sign in, get a story, share any slide as an image.
 
-It reads public activity only and asks GitHub for no permissions.
+By default it reads public activity only and asks GitHub for no permissions. You can choose to include private repositories: they add to the counts, and their names and commits never appear in the story.
 
 ## What is in a story
 
@@ -29,12 +29,12 @@ It reads public activity only and asks GitHub for no permissions.
 | Longest streak | The longest run of days in a row, with its dates |
 | Loudest month | Your busiest month against a normal one |
 | Coding clock | The hour you commit most, in your own time zone |
-| Top languages | Languages weighted by your commits, not by repository size |
-| Top repos | Where your commits went |
+| Top languages | Languages of the files your commits touched, weighted by your commits |
+| Top repos | Where your commits went, with lines added and removed |
 | Beyond commits | Issues, pull requests and reviews |
 | Organizations | Who you built with |
 | Open source | The best-known project that merged your code |
-| Stars | Stars your repositories gained this year |
+| Stars | Stars your repositories gained this year (skipped with none new and fewer than 10 in all) |
 | Achievements | Your GitHub badges |
 | Archetype | One of six developer types, picked from your own numbers |
 
@@ -58,7 +58,10 @@ sign in with GitHub ──▶ read the year with your token ──▶ compute th
 - **One layout, one painter.** A slide is data. `layoutSlide` turns it into drawing operations in a 1080 × 1920 space, and the same `paintOps` draws the live screen and the exported image. What you share is what you saw.
 - **A shader for the backdrop.** The ring bands are one custom WGSL component on top of [`shaders`](https://shaders.com), running on WebGPU, with a 2D canvas fallback where WebGPU is missing.
 - **Local time, recovered.** GitHub's API returns commit dates in UTC. The author's offset only survives in the raw patch, so the reader samples about 40 patches across the year and applies the nearest offset to each commit.
-- **Private work as counts only.** If your profile shows private contributions, they are included in totals, streaks and the year map as anonymous daily counts. Nothing else about private work is read.
+- **Private work as counts only.** If your profile shows private contributions, they are included in totals, streaks and the year map as anonymous daily counts. With the default sign-in, nothing else about private work is read.
+- **Private repositories, if you ask.** "Include my private repos" requests the `repo` scope (GitHub has no read-only scope for private code). The reader then lists every repository you can push to that saw a push this year, up to 300, and counts your commits, lines, hours, languages, pull requests and reviews in them. A private repository is saved as `null` and shown as "a private repo": its name, commit messages and SHAs are never stored. An organisation reached only through private repositories is shown only if your membership in it is public.
+- **Languages from files, not repository size.** Five commits per repository are sampled and their file extensions mapped to the languages GitHub found in that repository; a repository with no usable sample falls back to its byte share. Markup, styling and templates (HTML, CSS, SCSS, Markdown, Blade and the like) and build or infrastructure config (Dockerfile, HCL, Makefile, CMake) are not ranked as languages; Vue, Svelte and Astro are. Merge commits are left out of every per-commit number.
+- **Lines of code, not lockfiles.** GitHub's line totals count every file, so one `package-lock.json` update adds thousands of lines. The 250 biggest commits over 500 lines are re-read file by file, and only files in a language GitHub found in that repository count, outside `dist/`, `vendor/`, minified files, snapshots and generated code. Smaller commits keep GitHub's totals.
 - **Copy as functions.** Each language is a dictionary of functions, so every language owns its plurals and word order. Chinese and Japanese wrap on word boundaries with `Intl.Segmenter`.
 
 ## Project layout
@@ -97,7 +100,7 @@ With the [GitHub CLI](https://cli.github.com) signed in, or a `GITHUB_TOKEN` in 
 npm run fetch -- your-login 2026
 ```
 
-This writes `public/data/your-login.json`. Open `http://localhost:5225/?u=your-login`.
+Add `--private` to include your private repositories (the token needs the `repo` scope, and the login must be your own). This writes `public/data/your-login.json`. Open `http://localhost:5225/?u=your-login`.
 
 ### Run the full sign-in flow
 
@@ -126,10 +129,11 @@ To add a language, copy `src/story/copy/en.ts`, translate it, and register it in
 
 ## Privacy
 
-- Public data only. The OAuth app requests no scopes.
+- Public data only by default: the default sign-in requests no scopes.
+- Private repositories only when you choose "Include my private repos", which requests the `repo` scope. GitHub keeps that grant for the app until you revoke it in [Settings → Applications](https://github.com/settings/applications); signing in again with the default button still reads public data only.
 - You can only generate your own story. The login comes from GitHub, not from a form.
 - The access token lives in an `HttpOnly` cookie for at most ten minutes and is cleared when the story is saved.
-- What is stored: the computed story, keyed by login and year.
+- What is stored: the computed story, keyed by login and year. Stories are public by link, so a private repository is stored as a count with no name.
 
 ## Music
 

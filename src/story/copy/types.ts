@@ -13,6 +13,8 @@ export type Copy = {
     story: (index: number, total: number) => string
     tagline: string
     signIn: string
+    signInPrivate: string
+    consentPrivate: string
     consent: string
     star: string
     sound: string
@@ -27,7 +29,7 @@ export type Copy = {
     missing: (login: string) => string
   }
   intro: { title: (name: string, year: number) => string; line: (contributions: string, hidden: string | null) => string }
-  first: { early: string; usual: string; title: (day: string, time: string) => string; caption: (year: number) => string }
+  first: { early: string; usual: string; title: (day: string, time: string) => string; caption: (year: number) => string; hidden: string }
   year: { eyebrow: string; title: (days: string) => string; caption: (day: string, contributions: string) => string }
   streak: { eyebrow: string; title: (days: string) => string; caption: (from: string, to: string) => string }
   month: { eyebrow: string; title: (month: string) => string; caption: (most: string, month: string, typical: string) => string }
@@ -44,10 +46,29 @@ export type Copy = {
     many: (total: string) => string
     dominantLine: (share: string, name: string, others: string) => string
     manyLine: (total: string) => string
+    onlyLine: (name: string) => string
   }
-  repos: { eyebrow: string; title: (name: string) => string; caption: (commits: string, repo: string, repos: string) => string }
-  trail: { eyebrow: string; rows: Record<TrailKind, string>; title: (amount: string, kind: TrailKind) => string; caption: string }
-  orgs: { eyebrow: string; single: (name: string) => string; many: (total: string) => string; caption: (name: string) => string }
+  repos: {
+    eyebrow: string
+    title: (name: string) => string
+    /** How a private repository is named, since its real name is never shown. */
+    hidden: string
+    /** A private repository in the ranking, told apart by its main language. */
+    hiddenRow: (language: string | null) => string
+    caption: (commits: string, repo: string, repos: string, everything: boolean) => string
+    lines: (commits: string, added: string, removed: string) => string
+    /** Caption when every commit went to one repository. */
+    single: (commits: string, repo: string) => string
+  }
+  trail: { eyebrow: string; rows: Record<TrailKind, string>; title: (amount: string, kind: TrailKind) => string; caption: (everything: boolean) => string }
+  orgs: {
+    eyebrow: string
+    single: (name: string) => string
+    /** Title for one org in private mode, where orgs with a private membership are hidden and "all in" may be false. */
+    with: (name: string) => string
+    many: (total: string) => string
+    caption: (name: string, everything: boolean) => string
+  }
   external: {
     eyebrow: string
     title: (name: string) => string

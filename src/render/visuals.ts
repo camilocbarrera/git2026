@@ -149,6 +149,9 @@ const paintYear = ({ ctx, x, y, width, height, palette, reveal }: Frame, year: n
   })
 }
 
+/** Height of the shortest month bar, in the 1080-wide layout space. */
+const MONTH_STUB = 8
+
 const paintMonths = ({ ctx, x, y, width, height, palette, reveal }: Frame, totals: number[], peak: number, months: string[]) => {
   const slot = width / totals.length
   const bar = slot * 0.62
@@ -158,14 +161,17 @@ const paintMonths = ({ ctx, x, y, width, height, palette, reveal }: Frame, total
 
   totals.forEach((value, month) => {
     const grow = easeOut(reveal * 1.8 - month / 16)
-    const size = Math.max(bar, tallest * (value / most) * grow)
+    // Linear from the baseline, so a month with 85 never looks like one with 321. Only the floor is a fixed stub,
+    // which keeps a quiet month visible next to a huge peak; an empty month stays a faint stub of the same height.
+    const size = Math.max(MONTH_STUB, tallest * (value / most) * grow)
     const left = x + month * slot + (slot - bar) / 2
+    const corner = Math.min(bar / 2, size / 2)
     ctx.save()
     ctx.fillStyle = month === peak ? palette.high : value === 0 ? 'rgba(255, 255, 255, 0.1)' : ramp(palette, 0.1 + (value / most) * 0.6)
     ctx.shadowColor = month === peak ? alpha(palette.high, 0.7) : 'transparent'
     ctx.shadowBlur = month === peak ? 40 : 0
     ctx.beginPath()
-    ctx.roundRect(left, floor - size, bar, size, bar / 2)
+    ctx.roundRect(left, floor - size, bar, size, [corner, corner, 0, 0])
     ctx.fill()
     ctx.restore()
 

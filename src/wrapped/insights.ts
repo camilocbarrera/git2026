@@ -1,9 +1,9 @@
 import { scoreArchetypes } from './archetypes.js'
+import { repoMix } from './languages.js'
 import { offsetAt } from './offsets.js'
-import type { Achievement, Commit, External, OffsetSample, Profile, RepoActivity, Stars, Wrapped } from './types.js'
+import type { Achievement, Commit, Coverage, External, OffsetSample, Profile, RepoActivity, Stars, Wrapped } from './types.js'
 
 const MINUTE = 60_000
-const MERGE = /^Merge (pull request|branch|remote-tracking)/
 
 type Located = Commit & { offset: number; local: Date }
 
@@ -32,14 +32,18 @@ const longestRun = (days: number[]) => {
 const TOP_LANGUAGES = 5
 const TOP_REPOS = 5
 
-const rankLanguages = (repos: RepoActivity[], commits: Map<string, number>): Wrapped['languages'] => {
+/** Each repository's commits, split by the languages of the files those commits touched (see `repoMix`). */
+export const rankLanguages = (
+  repos: RepoActivity[],
+  commits: Map<string, number>,
+  files: Record<string, string[]> = {},
+): Wrapped['languages'] => {
   const weights = new Map<string, number>()
   for (const repo of repos) {
-    const bytes = repo.languages.reduce((sum, language) => sum + language.size, 0)
     const effort = commits.get(repo.name) ?? 0
-    if (bytes === 0 || effort === 0) continue
-    for (const language of repo.languages) {
-      weights.set(language.name, (weights.get(language.name) ?? 0) + (effort * language.size) / bytes)
+    if (effort === 0) continue
+    for (const [name, part] of repoMix(repo, files[repo.name])) {
+      weights.set(name, (weights.get(name) ?? 0) + effort * part)
     }
   }
   const whole = [...weights.values()].reduce((sum, weight) => sum + weight, 0)
@@ -70,16 +74,29 @@ export const buildWrapped = (input: {
   achievements: Achievement[]
   commits: Commit[]
   samples: OffsetSample[]
+  /** Paths touched by a sample of commits, per repository. */
+  files?: Record<string, string[]>
+  /** The owner chose to include private repositories. */
+  private?: boolean
+  coverage?: Coverage
 }): Wrapped => {
   const { year, profile, samples } = input
-  const commits = locate(input.commits, samples)
+  const located = locate(input.commits, samples)
     .filter((commit) => commit.local.getUTCFullYear() === year)
     .sort((a, b) => a.at - b.at)
+  // Merge commits repeat work that is already counted, so they are left out of every per-commit number.
+  const commits = located.filter((commit) => !commit.merge)
+  const hidden = new Set(profile.repos.filter((repo) => repo.private).map((repo) => repo.name))
+  // A story is public: a private repository is counted but never named, and its commits are never quoted.
+  const shown = (repo: string) => (hidden.has(repo) ? null : repo)
+  const mainLanguage = (repo: string) => profile.repos.find((known) => known.name === repo)?.languages[0]?.name ?? null
 
   const hours = Array.from({ length: 24 }, () => 0)
   const perRepo = new Map<string, number>()
   let night = 0
   let weekend = 0
+  let additions = 0
+  let deletions = 0
 
   for (const commit of commits) {
     const hour = commit.local.getUTCHours()
@@ -87,12 +104,14 @@ export const buildWrapped = (input: {
     perRepo.set(commit.repo, (perRepo.get(commit.repo) ?? 0) + 1)
     if (isNight(hour)) night++
     if (isWeekend(commit.local.getUTCDay())) weekend++
+    additions += commit.additions
+    deletions += commit.deletions
   }
 
   const total = commits.length
   const ranked = [...perRepo.entries()].sort((a, b) => b[1] - a[1])
   const top = ranked[0]
-  const first = commits.find((commit) => !MERGE.test(commit.message)) ?? commits[0]
+  const first = commits[0] ?? located[0]
   const clock = {
     hours,
     peakHour: hours.indexOf(Math.max(...hours)),
@@ -100,11 +119,14 @@ export const buildWrapped = (input: {
     weekendShare: share(weekend, total),
   }
   const calendar = summarise(profile.days)
-  const topRepo = top ? { name: top[0], commits: top[1], share: share(top[1], total) } : null
+  const topRepo = top ? { name: shown(top[0]), commits: top[1], share: share(top[1], total) } : null
+  const firstHidden = first ? hidden.has(first.repo) : false
 
   return {
     year,
     generatedAt: new Date().toISOString(),
+    private: input.private === true,
+    ...(input.coverage ? { coverage: input.coverage } : {}),
     user: { login: profile.login, name: profile.name, avatarUrl: profile.avatarUrl },
     totals: {
       contributions: profile.contributions,
@@ -115,14 +137,24 @@ export const buildWrapped = (input: {
       pullRequests: profile.pullRequests,
       reviews: profile.reviews,
       issues: profile.issues,
+      additions,
+      deletions,
     },
     firstCommit: first
-      ? { repo: first.repo, sha: first.sha, message: first.message, at: first.at, offset: first.offset }
+      ? {
+          repo: firstHidden ? null : first.repo,
+          sha: firstHidden ? null : first.sha,
+          message: firstHidden ? null : first.message,
+          at: first.at,
+          offset: first.offset,
+        }
       : null,
     calendar,
     clock,
-    languages: rankLanguages(profile.repos, perRepo),
-    topRepos: ranked.slice(0, TOP_REPOS).map(([name, commits]) => ({ name, commits })),
+    languages: rankLanguages(profile.repos, perRepo, input.files),
+    topRepos: ranked
+      .slice(0, TOP_REPOS)
+      .map(([name, commits]) => (hidden.has(name) ? { name: null, commits, language: mainLanguage(name) } : { name, commits })),
     orgs: profile.orgs,
     stars: input.stars,
     external: input.external,

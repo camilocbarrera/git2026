@@ -31,7 +31,8 @@ export const createFormat = (locale: Locale, region: string) => {
     hour: (hour: number) => (locale === 'en' ? `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}` : `${hour}:00`),
     dial: locale === 'en' ? TWELVE_HOUR_DIAL : DAY_DIAL,
     count: (value: number) => value.toLocaleString(region),
-    percent: (value: number) => (value > 0 && value < 0.005 ? '<1%' : `${Math.round(value * 100)}%`),
+    // Never round a part up to the whole (or down to nothing): 99.9% private is not "all private".
+    percent: (value: number) => (value > 0 && value < 0.005 ? '<1%' : value < 1 && value >= 0.995 ? '>99%' : `${Math.round(value * 100)}%`),
     list: (items: string[]) => names.format(items),
   }
 }

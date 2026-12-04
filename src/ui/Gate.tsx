@@ -24,6 +24,10 @@ export function Gate({ ui, locale, line, busy }: { ui: Copy['ui']; locale: Local
               {ui.signIn}
             </a>
             <small>{ui.consent}</small>
+            <a className="enter secondary" href={`/api/auth/login?lang=${locale}&private=1`}>
+              {ui.signInPrivate}
+            </a>
+            <small>{ui.consentPrivate}</small>
             <nav className="languages" aria-label={ui.language}>
               {LOCALES.map((option) => (
                 <a key={option} href={withLocale(option)} lang={option} aria-current={option === locale ? 'true' : undefined}>
