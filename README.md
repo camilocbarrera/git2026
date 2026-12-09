@@ -99,6 +99,10 @@ npm run fetch -- your-login 2026
 
 This writes `public/data/your-login.json`. Open `http://localhost:5225/?u=your-login`.
 
+To include commits from private repositories accessible to your authenticated account, add `--include-private`. A classic token needs the `repo` scope and organization access may require authorization. Only use your own login with this option.
+
+The resulting JSON can contain private repository names and commit messages. It lives under `public/data`, where it can be served, committed, or deployed: keep it private and remove it before sharing the project. Private commit times are estimated from offsets sampled from public patches. The command reads default-branch history; GitHub's contribution calendar follows its own rules and may report different totals. The hosted sign-in flow remains public-only.
+
 ### Run the full sign-in flow
 
 1. Create a [GitHub OAuth app](https://github.com/settings/applications/new) with the callback `https://your-domain/api/auth/callback`.

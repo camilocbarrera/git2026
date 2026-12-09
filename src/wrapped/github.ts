@@ -3,6 +3,17 @@ import type { Commit, External, OrgActivity, Profile, Stars } from './types.js'
 const ENDPOINT = 'https://api.github.com/graphql'
 const PAGE = 100
 
+const PRIVATE_REPOS = `
+  query ($after: String) {
+    viewer {
+      repositories(first: 100, after: $after, privacy: PRIVATE, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
+        pageInfo { hasNextPage endCursor }
+        nodes { nameWithOwner createdAt languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } } }
+      }
+    }
+  }
+`
+
 type Graph = <T>(query: string, variables: Record<string, unknown>) => Promise<T>
 
 const BY_OWNER = `
@@ -198,13 +209,24 @@ const rankOrgs = (entries: Owned[]): OrgActivity[] => {
   return [...orgs.values()].sort((a, b) => b.contributions - a.contributions)
 }
 
-export const fetchProfile = async (graph: Graph, login: string, year: number): Promise<Profile> => {
+export const fetchProfile = async (graph: Graph, login: string, year: number, includePrivate = false): Promise<Profile> => {
   const from = new Date(Date.UTC(year, 0, 1)).toISOString()
   const to = new Date(Date.UTC(year + 1, 0, 1) - 1000).toISOString()
   const today = new Date().toISOString().slice(0, 10)
   const { user } = await graph<ProfileData>(PROFILE, { login, from, to })
   if (!user) throw new Error(`No GitHub user named ${login}`)
   const activity = user.contributionsCollection
+  const privateRepos: Profile['repos'] = []
+  if (includePrivate) {
+    let after: string | null = null
+    do {
+      const data: { viewer: { repositories: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: { nameWithOwner: string; createdAt: string; languages: { edges: { size: number; node: { name: string } }[] } | null }[] } } } = await graph(PRIVATE_REPOS, { after })
+      for (const repo of data.viewer.repositories.nodes) {
+        privateRepos.push({ name: repo.nameWithOwner, commits: 0, createdAt: repo.createdAt, languages: (repo.languages?.edges ?? []).map((edge) => ({ name: edge.node.name, size: edge.size })) })
+      }
+      after = data.viewer.repositories.pageInfo.hasNextPage ? data.viewer.repositories.pageInfo.endCursor : null
+    } while (after)
+  }
   return {
     id: user.id,
     login: user.login,
@@ -226,14 +248,14 @@ export const fetchProfile = async (graph: Graph, login: string, year: number): P
       ...activity.issueContributionsByRepository,
       ...activity.pullRequestReviewContributionsByRepository,
     ]),
-    repos: activity.commitContributionsByRepository
-      .filter((entry) => !entry.repository.isPrivate)
+    repos: [...activity.commitContributionsByRepository
+      .filter((entry) => includePrivate || !entry.repository.isPrivate)
       .map((entry) => ({
         name: entry.repository.nameWithOwner,
         commits: entry.contributions.totalCount,
         createdAt: entry.repository.createdAt,
         languages: (entry.repository.languages?.edges ?? []).map((edge) => ({ name: edge.node.name, size: edge.size })),
-      })),
+      })), ...privateRepos.filter((repo) => !activity.commitContributionsByRepository.some((entry) => entry.repository.nameWithOwner === repo.name))],
   }
 }
 
