@@ -4,3 +4,5 @@ dist
 !.env.example
 .vercel
 .DS_Store
+public/data/*.json
+!public/data/camilocbarrera.json

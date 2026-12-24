@@ -198,7 +198,7 @@ const rankOrgs = (entries: Owned[]): OrgActivity[] => {
   return [...orgs.values()].sort((a, b) => b.contributions - a.contributions)
 }
 
-export const fetchProfile = async (graph: Graph, login: string, year: number): Promise<Profile> => {
+export const fetchProfile = async (graph: Graph, login: string, year: number, includePrivate = false): Promise<Profile> => {
   const from = new Date(Date.UTC(year, 0, 1)).toISOString()
   const to = new Date(Date.UTC(year + 1, 0, 1) - 1000).toISOString()
   const today = new Date().toISOString().slice(0, 10)
@@ -227,7 +227,7 @@ export const fetchProfile = async (graph: Graph, login: string, year: number): P
       ...activity.pullRequestReviewContributionsByRepository,
     ]),
     repos: activity.commitContributionsByRepository
-      .filter((entry) => !entry.repository.isPrivate)
+      .filter((entry) => includePrivate || !entry.repository.isPrivate)
       .map((entry) => ({
         name: entry.repository.nameWithOwner,
         commits: entry.contributions.totalCount,

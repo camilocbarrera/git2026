@@ -10,14 +10,14 @@ const PARALLEL_REPOS = 6
 
 export type Generated = { wrapped: Wrapped; commits: number; repos: number; samples: number }
 
-export const generateWrapped = async (token: string, login: string, year: number): Promise<Generated> => {
+export const generateWrapped = async (token: string, login: string, year: number, options: { includePrivate?: boolean } = {}): Promise<Generated> => {
   const window = {
     since: new Date(Date.UTC(year, 0, 1) - HALF_DAY).toISOString(),
     until: new Date(Date.UTC(year + 1, 0, 1) + HALF_DAY).toISOString(),
   }
   const graph = createGraph(token)
   const [profile, stars, external, achievements] = await Promise.all([
-    fetchProfile(graph, login, year),
+    fetchProfile(graph, login, year, options.includePrivate),
     fetchStars(graph, login, year),
     fetchExternal(graph, login, year),
     fetchAchievements(login).catch(() => []),

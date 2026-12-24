@@ -98,6 +98,11 @@ npm run fetch -- your-login 2026
 ```
 
 This writes `public/data/your-login.json`. Open `http://localhost:5225/?u=your-login`.
+Add `--include-private` to include private repositories in commit totals, language weights and top repositories. Your GitHub CLI token must have access to those repositories. The story file stays on your computer; do not publish it if you want to keep private-repository details private.
+
+```bash
+npm run fetch -- your-login 2026 --include-private
+```
 
 ### Run the full sign-in flow
 

@@ -7,10 +7,13 @@ const OUTPUT = new URL('../public/data/', import.meta.url)
 const token = () => process.env.GITHUB_TOKEN ?? execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim()
 
 const main = async () => {
-  const [login, yearArgument] = process.argv.slice(2)
+  const args = process.argv.slice(2)
+  const includePrivate = args.includes('--include-private')
+  const positional = args.filter((argument) => argument !== '--include-private')
+  const [login, yearArgument] = positional
   if (!login) throw new Error('Usage: npm run fetch -- <github-login> [year]')
   const year = Number(yearArgument ?? new Date().getFullYear())
-  const { wrapped, commits, repos, samples } = await generateWrapped(token(), login, year)
+  const { wrapped, commits, repos, samples } = await generateWrapped(token(), login, year, { includePrivate })
 
   await mkdir(OUTPUT, { recursive: true })
   await writeFile(new URL(`${wrapped.user.login.toLowerCase()}.json`, OUTPUT), JSON.stringify(wrapped, null, 2))
@@ -25,7 +28,7 @@ const main = async () => {
       2,
     ),
   )
-  console.log(`\n${commits} commits read from ${repos} public repos, ${samples} offsets sampled`)
+  console.log(`\n${commits} commits read from ${repos} ${includePrivate ? 'public and private' : 'public'} repos, ${samples} offsets sampled`)
 }
 
 main().catch((error: unknown) => {
